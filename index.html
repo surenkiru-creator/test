@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spelling Magic ✨</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #0d0a2e;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  #stars {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--d) ease-in-out infinite alternate;
+  }
+
+  @keyframes twinkle {
+    from { opacity: 0.2; transform: scale(1); }
+    to   { opacity: 1;   transform: scale(1.4); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+    text-align: center;
+  }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.4rem, 6vw, 3.8rem);
+    background: linear-gradient(135deg, #ff9ef5, #ffe07a, #80f0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 14px rgba(200,150,255,0.5));
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 32px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  /* Word category tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+
+  .tab {
+    padding: 8px 18px;
+    border-radius: 50px;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.07);
+    color: rgba(255,255,255,0.65);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .tab:hover { background: rgba(255,255,255,0.15); color: white; }
+  .tab.active {
+    background: linear-gradient(135deg, #c97bff, #7baeff);
+    border-color: transparent;
+    color: white;
+    box-shadow: 0 4px 18px rgba(140,100,255,0.5);
+  }
+
+  /* Word display */
+  .word-stage {
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 28px;
+    padding: 28px 24px 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .word-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 28px;
+    background: linear-gradient(135deg, rgba(150,100,255,0.08), rgba(80,200,255,0.06));
+    pointer-events: none;
+  }
+
+  .hint-emoji {
+    font-size: 4.5rem;
+    display: block;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.3));
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-8px); }
+  }
+
+  .hint-text {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 20px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  /* Letter tiles */
+  .letters-display {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    min-height: 80px;
+    align-items: center;
+  }
+
+  .letter-tile {
+    width: 62px;
+    height: 72px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0) rotate(-15deg); opacity: 0; }
+    to   { transform: scale(1) rotate(0deg);  opacity: 1; }
+  }
+
+  .letter-tile.blank {
+    background: rgba(255,255,255,0.06);
+    border: 2.5px dashed rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.15);
+    font-size: 1.2rem;
+  }
+
+  .letter-tile.revealed {
+    color: white;
+    text-shadow: 0 0 12px rgba(255,255,255,0.6);
+  }
+
+  .letter-tile.correct {
+    background: linear-gradient(135deg, #2ecc71, #1abc9c);
+    box-shadow: 0 0 22px rgba(46,204,113,0.6), 0 4px 12px rgba(0,0,0,0.3);
+    animation: correctBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .letter-tile.wrong {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    box-shadow: 0 0 20px rgba(231,76,60,0.5);
+    animation: shake 0.4s ease;
+  }
+
+  .letter-tile.hint-reveal {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    box-shadow: 0 0 20px rgba(243,156,18,0.55);
+  }
+
+  @keyframes correctBounce {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.25) rotate(5deg); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%       { transform: translateX(-8px); }
+    40%       { transform: translateX(8px); }
+    60%       { transform: translateX(-6px); }
+    80%       { transform: translateX(6px); }
+  }
+
+  /* Color variants for letter tiles */
+  .color-0 { background: linear-gradient(135deg, #a855f7, #7c3aed); box-shadow: 0 4px 14px rgba(168,85,247,0.45); }
+  .color-1 { background: linear-gradient(135deg, #3b82f6, #2563eb); box-shadow: 0 4px 14px rgba(59,130,246,0.45); }
+  .color-2 { background: linear-gradient(135deg, #ec4899, #db2777); box-shadow: 0 4px 14px rgba(236,72,153,0.45); }
+  .color-3 { background: linear-gradient(135deg, #f97316, #ea580c); box-shadow: 0 4px 14px rgba(249,115,22,0.45); }
+  .color-4 { background: linear-gradient(135deg, #14b8a6, #0d9488); box-shadow: 0 4px 14px rgba(20,184,166,0.45); }
+  .color-5 { background: linear-gradient(135deg, #eab308, #ca8a04); box-shadow: 0 4px 14px rgba(234,179,8,0.45); }
+  .color-6 { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 4px 14px rgba(239,68,68,0.45); }
+
+  /* Keyboard */
+  .keyboard-area {
+    margin-bottom: 24px;
+  }
+
+  .keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    margin-bottom: 7px;
+  }
+
+  .key {
+    width: 44px;
+    height: 52px;
+    border-radius: 10px;
+    border: none;
+    background: rgba(255,255,255,0.12);
+    color: white;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .key:hover {
+    background: rgba(255,255,255,0.22);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+  }
+
+  .key:active { transform: scale(0.92); }
+
+  .key.used-correct {
+    background: linear-gradient(135deg, #2ecc71, #1abc9c);
+    box-shadow: 0 4px 12px rgba(46,204,113,0.4);
+  }
+  .key.used-wrong {
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.2);
+    cursor: default;
+    pointer-events: none;
+  }
+
+  /* Action buttons */
+  .actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .btn {
+    padding: 13px 28px;
+    border-radius: 50px;
+    border: none;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-hint {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: white;
+    box-shadow: 0 4px 18px rgba(245,158,11,0.45);
+  }
+
+  .btn-next {
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    color: white;
+    box-shadow: 0 4px 18px rgba(139,92,246,0.45);
+  }
+
+  .btn-speak {
+    background: linear-gradient(135deg, #06b6d4, #0891b2);
+    color: white;
+    box-shadow: 0 4px 18px rgba(6,182,212,0.4);
+  }
+
+  .btn:hover { transform: translateY(-3px); filter: brightness(1.1); }
+  .btn:active { transform: scale(0.95); }
+
+  /* Score */
+  .scoreboard {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  .score-pill {
+    padding: 8px 22px;
+    border-radius: 50px;
+    font-weight: 800;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .score-stars {
+    background: rgba(234,179,8,0.18);
+    border: 1.5px solid rgba(234,179,8,0.35);
+    color: #fbbf24;
+  }
+
+  .score-streak {
+    background: rgba(239,68,68,0.18);
+    border: 1.5px solid rgba(239,68,68,0.3);
+    color: #f87171;
+  }
+
+  /* Win celebration */
+  .celebration {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    background: rgba(13,10,46,0.85);
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .celebration.show { display: flex; }
+
+  .celebration-word {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(3rem, 10vw, 6rem);
+    background: linear-gradient(135deg, #ff9ef5, #ffe07a, #80f0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: zoomIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes zoomIn {
+    from { transform: scale(0.3); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  .confetti-piece {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    animation: confettiFall linear both;
+  }
+
+  @keyframes confettiFall {
+    0%   { transform: translateY(-80px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  .progress-bar-wrap {
+    width: 220px;
+    height: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #a855f7, #06b6d4);
+    border-radius: 50px;
+    transition: width 0.4s ease;
+  }
+
+  @media (max-width: 480px) {
+    .key { width: 34px; height: 44px; font-size: 1rem; }
+    .letter-tile { width: 52px; height: 62px; font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="container">
+  <h1>✨ Spelling Magic</h1>
+  <p class="subtitle">Type the letters to spell each word!</p>
+
+  <div class="scoreboard">
+    <div class="score-pill score-stars">⭐ <span id="score">0</span> stars</div>
+    <div class="score-pill score-streak">🔥 <span id="streak">0</span> streak</div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="word-stage">
+    <span class="hint-emoji" id="hint-emoji">🌟</span>
+    <div class="hint-text" id="hint-text">Loading...</div>
+    <div class="letters-display" id="letters-display"></div>
+  </div>
+
+  <div style="margin-bottom:14px;">
+    <div class="progress-bar-wrap" style="margin:0 auto 4px;">
+      <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+    </div>
+    <p style="color:rgba(255,255,255,0.3);font-size:0.82rem;margin-top:4px;">Word <span id="word-num">1</span> of <span id="word-total">1</span></p>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-speak" onclick="speak()">🔊 Say it</button>
+    <button class="btn btn-hint" onclick="giveHint()">💡 Hint</button>
+    <button class="btn btn-next" onclick="nextWord()">➡️ Next</button>
+  </div>
+
+  <div class="keyboard-area" id="keyboard"></div>
+</div>
+
+<div class="celebration" id="celebration">
+  <div class="celebration-word" id="celebration-word">Amazing!</div>
+  <p style="color:rgba(255,255,255,0.7);font-size:1.2rem;font-weight:700;">You spelled it! 🎉</p>
+  <button class="btn btn-next" onclick="nextWord(); hideCelebration();" style="font-size:1.1rem;padding:16px 36px;">Next Word ➡️</button>
+</div>
+
+<script>
+const WORDS = {
+  Animals: [
+    { word: "cat",      emoji: "🐱", hint: "A furry pet that says meow" },
+    { word: "dog",      emoji: "🐶", hint: "A pet that loves to fetch!" },
+    { word: "fish",     emoji: "🐟", hint: "It lives in water" },
+    { word: "bird",     emoji: "🐦", hint: "It flies in the sky" },
+    { word: "frog",     emoji: "🐸", hint: "Jumps and lives near ponds" },
+    { word: "lion",     emoji: "🦁", hint: "The king of the jungle" },
+    { word: "bear",     emoji: "🐻", hint: "Big furry animal that hibernates" },
+    { word: "duck",     emoji: "🦆", hint: "Goes quack quack!" },
+    { word: "horse",    emoji: "🐴", hint: "You can ride it!" },
+    { word: "elephant", emoji: "🐘", hint: "Has a long trunk" },
+    { word: "rabbit",   emoji: "🐰", hint: "Has long ears and hops" },
+    { word: "monkey",   emoji: "🐵", hint: "Loves to swing in trees" },
+  ],
+  Food: [
+    { word: "apple",    emoji: "🍎", hint: "A red or green crunchy fruit" },
+    { word: "pizza",    emoji: "🍕", hint: "Cheesy and delicious!" },
+    { word: "cake",     emoji: "🎂", hint: "Eat it on your birthday" },
+    { word: "milk",     emoji: "🥛", hint: "Comes from cows, drink it up!" },
+    { word: "bread",    emoji: "🍞", hint: "Makes a great sandwich" },
+    { word: "egg",      emoji: "🥚", hint: "Chickens lay these" },
+    { word: "cookie",   emoji: "🍪", hint: "Sweet and crumbly treat" },
+    { word: "soup",     emoji: "🍲", hint: "A warm liquid meal" },
+    { word: "banana",   emoji: "🍌", hint: "Yellow and curved fruit" },
+    { word: "ice cream",emoji: "🍦", hint: "Cold and sweet, lots of flavors" },
+  ],
+  Nature: [
+    { word: "sun",      emoji: "☀️", hint: "It shines in the sky" },
+    { word: "rain",     emoji: "🌧️", hint: "Water falling from clouds" },
+    { word: "tree",     emoji: "🌳", hint: "Has leaves and a trunk" },
+    { word: "moon",     emoji: "🌙", hint: "Glows at night" },
+    { word: "star",     emoji: "⭐", hint: "Twinkles in the night sky" },
+    { word: "cloud",    emoji: "☁️", hint: "Fluffy and floats in the sky" },
+    { word: "flower",   emoji: "🌸", hint: "Beautiful and smells nice" },
+    { word: "snow",     emoji: "❄️", hint: "Cold and white in winter" },
+    { word: "ocean",    emoji: "🌊", hint: "A huge body of salty water" },
+    { word: "rainbow",  emoji: "🌈", hint: "Colorful arc after rain" },
+  ],
+  Colors: [
+    { word: "red",      emoji: "🔴", hint: "Like a fire truck" },
+    { word: "blue",     emoji: "🔵", hint: "Like the sky" },
+    { word: "green",    emoji: "🟢", hint: "Like grass" },
+    { word: "yellow",   emoji: "🟡", hint: "Like the sun" },
+    { word: "pink",     emoji: "🩷", hint: "Like a flamingo" },
+    { word: "orange",   emoji: "🟠", hint: "Like a pumpkin" },
+    { word: "purple",   emoji: "🟣", hint: "Like a grape" },
+    { word: "white",    emoji: "⚪", hint: "Like fresh snow" },
+    { word: "brown",    emoji: "🟤", hint: "Like chocolate" },
+    { word: "black",    emoji: "⚫", hint: "Like a dark night sky" },
+  ],
+};
+
+const COLORS = ['color-0','color-1','color-2','color-3','color-4','color-5','color-6'];
+
+let category = 'Animals';
+let wordList = [];
+let wordIndex = 0;
+let currentWord = '';
+let guessed = [];
+let hintsUsed = 0;
+let score = 0;
+let streak = 0;
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function setup() {
+  buildStars();
+  buildTabs();
+  buildKeyboard();
+  loadCategory(category);
+}
+
+function buildStars() {
+  const el = document.getElementById('stars');
+  for (let i = 0; i < 90; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.8;
+    s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${(Math.random()*2+1.5).toFixed(1)}s;animation-delay:${(Math.random()*3).toFixed(1)}s`;
+    el.appendChild(s);
+  }
+}
+
+function buildTabs() {
+  const el = document.getElementById('tabs');
+  el.innerHTML = '';
+  Object.keys(WORDS).forEach(cat => {
+    const b = document.createElement('button');
+    b.className = 'tab' + (cat === category ? ' active' : '');
+    const emojis = {Animals:'🐾', Food:'🍕', Nature:'🌿', Colors:'🎨'};
+    b.textContent = emojis[cat] + ' ' + cat;
+    b.onclick = () => { category = cat; buildTabs(); loadCategory(cat); };
+    el.appendChild(b);
+  });
+}
+
+function loadCategory(cat) {
+  wordList = shuffle(WORDS[cat]);
+  wordIndex = 0;
+  loadWord();
+}
+
+function loadWord() {
+  const entry = wordList[wordIndex];
+  currentWord = entry.word.replace(/\s/g,'').toLowerCase();
+  hintsUsed = 0;
+  guessed = [];
+  resetKeyboard();
+  document.getElementById('hint-emoji').textContent = entry.emoji;
+  document.getElementById('hint-text').textContent = entry.hint;
+  document.getElementById('word-num').textContent = wordIndex + 1;
+  document.getElementById('word-total').textContent = wordList.length;
+  document.getElementById('progress-bar').style.width = ((wordIndex / wordList.length) * 100) + '%';
+  renderTiles();
+}
+
+function renderTiles() {
+  const el = document.getElementById('letters-display');
+  el.innerHTML = '';
+  [...currentWord].forEach((ch, i) => {
+    const tile = document.createElement('div');
+    const revealed = guessed.includes(ch) || hintsUsed > i;
+    tile.className = 'letter-tile' + (revealed ? ' revealed ' + COLORS[i % COLORS.length] : ' blank');
+    tile.textContent = revealed ? ch.toUpperCase() : '?';
+    tile.style.animationDelay = (i * 0.07) + 's';
+    el.appendChild(tile);
+  });
+}
+
+function handleKey(letter) {
+  if (guessed.includes(letter)) return;
+  if (!currentWord.includes(letter)) {
+    flashWrong(letter);
+    streak = 0;
+    document.getElementById('streak').textContent = streak;
+    return;
+  }
+  guessed.push(letter);
+  markKeyCorrect(letter);
+  renderTiles();
+  checkWin();
+}
+
+function checkWin() {
+  const allLetters = [...new Set([...currentWord])];
+  if (allLetters.every(l => guessed.includes(l))) {
+    const pts = Math.max(1, 3 - hintsUsed);
+    score += pts;
+    streak++;
+    document.getElementById('score').textContent = score;
+    document.getElementById('streak').textContent = streak;
+    setTimeout(showCelebration, 300);
+  }
+}
+
+function giveHint() {
+  const unguessed = [...new Set([...currentWord])].filter(l => !guessed.includes(l));
+  if (unguessed.length === 0) return;
+  const pick = unguessed[Math.floor(Math.random() * unguessed.length)];
+  hintsUsed++;
+  guessed.push(pick);
+  markKeyCorrect(pick);
+  renderTilesWithHintFlash(pick);
+  checkWin();
+}
+
+function renderTilesWithHintFlash(hintLetter) {
+  const el = document.getElementById('letters-display');
+  const tiles = el.children;
+  [...currentWord].forEach((ch, i) => {
+    if (ch === hintLetter) {
+      tiles[i].className = 'letter-tile revealed hint-reveal';
+      tiles[i].textContent = ch.toUpperCase();
+    } else if (guessed.includes(ch)) {
+      tiles[i].className = 'letter-tile revealed ' + COLORS[i % COLORS.length];
+      tiles[i].textContent = ch.toUpperCase();
+    }
+  });
+}
+
+function nextWord() {
+  wordIndex = (wordIndex + 1) % wordList.length;
+  if (wordIndex === 0) wordList = shuffle(WORDS[category]);
+  loadWord();
+}
+
+function speak() {
+  if ('speechSynthesis' in window) {
+    const utter = new SpeechSynthesisUtterance(wordList[wordIndex].word);
+    utter.rate = 0.85;
+    utter.pitch = 1.2;
+    speechSynthesis.speak(utter);
+  }
+}
+
+function buildKeyboard() {
+  const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  const el = document.getElementById('keyboard');
+  el.innerHTML = '';
+  rows.forEach(row => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'keyboard-row';
+    [...row].forEach(ch => {
+      const k = document.createElement('button');
+      k.className = 'key';
+      k.id = 'key-' + ch;
+      k.textContent = ch;
+      k.onclick = () => handleKey(ch.toLowerCase());
+      rowEl.appendChild(k);
+    });
+    el.appendChild(rowEl);
+  });
+}
+
+function markKeyCorrect(letter) {
+  const el = document.getElementById('key-' + letter.toUpperCase());
+  if (el) el.className = 'key used-correct';
+}
+
+function flashWrong(letter) {
+  const el = document.getElementById('key-' + letter.toUpperCase());
+  if (!el) return;
+  const orig = el.className;
+  el.className = 'key used-wrong';
+  el.style.animation = 'shake 0.4s ease';
+  setTimeout(() => { el.className = orig; el.style.animation = ''; }, 700);
+}
+
+function resetKeyboard() {
+  document.querySelectorAll('.key').forEach(k => {
+    k.className = 'key';
+    k.style.animation = '';
+  });
+}
+
+function showCelebration() {
+  const messages = ['Amazing!','Brilliant!','Superstar!','Perfect!','Wow!','You rock!'];
+  document.getElementById('celebration-word').textContent = messages[Math.floor(Math.random() * messages.length)];
+  document.getElementById('celebration').classList.add('show');
+  spawnConfetti();
+}
+
+function hideCelebration() {
+  document.getElementById('celebration').classList.remove('show');
+  document.querySelectorAll('.confetti-piece').forEach(e => e.remove());
+}
+
+function spawnConfetti() {
+  const colors = ['#a855f7','#3b82f6','#ec4899','#f97316','#eab308','#14b8a6','#ef4444'];
+  const cont = document.getElementById('celebration');
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti-piece';
+    c.style.cssText = `
+      left:${Math.random()*100}%;
+      top:${Math.random()*-10}%;
+      background:${colors[i % colors.length]};
+      width:${6 + Math.random()*8}px;
+      height:${6 + Math.random()*8}px;
+      animation-duration:${1.5 + Math.random()*2}s;
+      animation-delay:${Math.random()*0.6}s;
+      border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+    `;
+    cont.appendChild(c);
+  }
+}
+
+document.addEventListener('keydown', e => {
+  const ch = e.key.toLowerCase();
+  if (ch.length === 1 && ch >= 'a' && ch <= 'z') handleKey(ch);
+});
+
+setup();
+</script>
+</body>
+</html>
